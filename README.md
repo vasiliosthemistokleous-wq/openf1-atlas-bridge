@@ -15,6 +15,11 @@ api.openf1.org ──► bridge (Python) ──► Stream API (gRPC :13579) ─�
                      derive gLat/sLap/GPS
 ```
 
+![Five drivers of the 2026 Belgian GP live in ATLAS](docs/images/atlas-demo.gif)
+
+*Live in ATLAS: NOR, VER, ANT, LEC and HAM at the 2026 Belgian GP, with waveform, flags and car
+status, Bing Map, circuit display and F1-style session details.*
+
 ![Replaying the 2026 Belgian GP for five drivers](docs/images/web-ui-demo.gif)
 
 *2026 Belgian GP race, NOR, VER, ANT, LEC and HAM, from the formation lap to lap 2 at 10×: each

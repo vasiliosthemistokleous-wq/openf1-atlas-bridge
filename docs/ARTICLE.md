@@ -30,6 +30,8 @@ Then it's your turn to analyse it like an F1 engineer:
 
 ## What you see in ATLAS
 
+![Five drivers of the 2026 Belgian GP live in ATLAS](images/atlas-demo.gif)
+
 Press Start and, a few seconds later, each driver appears in the ATLAS Session Browser as a **live
 session**, named like a real team run: `190726_BEL_R1_VER` (Belgian GP, Race, Verstappen). The session
 details are filled in too: Driver `VER`, Car `RBR`, Circuit `Spa`, Weather `Dry`.

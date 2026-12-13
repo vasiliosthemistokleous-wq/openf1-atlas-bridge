@@ -4,6 +4,7 @@ Images referenced from [ATLAS_SETUP.md](../ATLAS_SETUP.md) and the main README. 
 
 | File | What to capture |
 |---|---|
+| `atlas-demo.gif` | ✅ included: five drivers live in ATLAS |
 | `web-ui-demo.gif` | ✅ included: the web UI running a replay |
 | `atlas-stream-server.png` | ATLAS Stream Configuration (broker `127.0.0.1:29092`, TopicBased) |
 | `atlas-recorder-editor.png` | Stream Recorder editor (data source, Live with Catch Up, Broker, Auto Record) |
