@@ -25,13 +25,7 @@ Step-by-step configuration of ATLAS 10 to receive the bridge's sessions. Steps 1
 | Enable Kafka Security | unticked | Local Kafka has no SASL/SSL |
 | Kafka Tuning | defaults | |
 
-> **Why port 29092?** On some PCs ATLAS's own background process `MAT.Atlas.WatchdogHost`
-> listens on `127.0.0.1:9092`, so a Kafka broker on 9092 can't be reached reliably from ATLAS.
-> The bridge's Kafka listens on 29092 instead. Use `127.0.0.1` rather than `localhost` so
-> Windows doesn't try IPv6 (`::1`) first.
->
-> Check what owns a port in PowerShell:
-> `Get-NetTCPConnection -LocalPort 9092 -State Listen | % { Get-Process -Id $_.OwningProcess }`
+> Enter the broker exactly as `127.0.0.1:29092`, the port the bridge's Kafka listens on.
 
 ## 2. One Stream Recorder per driver
 
@@ -75,12 +69,9 @@ shows which recorders the selected drivers need.
 
 Good practice:
 
-- **Start recorders before the replay**, and leave about 15 s between one replay ending and the
-  next starting so recorders can close the previous sessions. The bridge enforces this gap.
-- **A stopped recorder (▷)** doesn't record until started again. Auto Record keeps a *running*
-  recorder recording each new session.
-- **Same name twice:** replaying the same session and driver again gives the same identifier. In a
-  session set, load the **Live** one rather than an older Historical one.
+- **Start the recorders before pressing Start** in the web UI.
+- **A stopped recorder (▷)** doesn't record. Press ▷ to start it; with Auto Record ticked it then
+  records every new session for its driver.
 
 ## 4. Loading sessions and comparing drivers
 
@@ -134,15 +125,12 @@ README), typically within 1–2 m, so the car follows the racing line on the sat
 
 ## Troubleshooting
 
-ATLAS log: `Documents\McLaren Applied Technologies\ATLAS 10\Logs\AtlasLog.txt` (or under `OneDrive\Documents`).
+| Problem | What to check |
+|---|---|
+| Nothing appears in ATLAS | Broker URL is `127.0.0.1:29092`; a recorder exists for the driver with *Stream Data Source* = the driver code; the recorder is started (■) before the replay. |
+| Only some drivers appear | One recorder per driver: add recorders for the missing driver codes. |
+| A session stays empty | Start the driver's recorder before pressing Start, then run the replay again. |
+| The recorder won't start | Pick a database file with **…** next to *Database path* in the Recorder Editor. |
+| Circuit parameters show `…:Chassis` | Set them to `vCar:OpenF1`, `gLat:OpenF1` and `sLap:OpenF1`. |
 
-| Symptom | Look for in AtlasLog.txt | Fix |
-|---|---|---|
-| Recorder doesn't react to a replay | No `SubscribeClient … <your session>` line | Recorder not running (▷), or its *Stream Data Source* isn't the driver code. |
-| Recorder fails to start | `Value cannot be null (Parameter 'connectionString')` | Set a valid SQLRace database path in the Recorder Editor (**…**). |
-| Recorder stopped after a replay | `can not stop service without starting it` | Start it again and leave ~15 s between replays (the bridge enforces this). If it keeps stopping, recreate the recorder. |
-| Constant Kafka errors | `Invalid response size … APIVERSION_QUERY`, `brokers are down` | Broker URL must be `127.0.0.1:29092` (see step 1). |
-| Circuit display warning | `Resolve without AppName mapping sLap:Chassis to sLap:OpenF1` | The circuit parameters still say `…:Chassis`; set them to `…:OpenF1`. |
-
-To see what the bridge sends, use Kafka UI at http://localhost:8080 (topics `Data.<driver>.Stream1`,
-`System.SessionInfo`), or the log panel in the web UI.
+To see what the bridge sends, use the log panel in the web UI, or Kafka UI at http://localhost:8080.

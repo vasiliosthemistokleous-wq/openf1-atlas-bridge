@@ -15,6 +15,11 @@ api.openf1.org ──► bridge (Python) ──► Stream API (gRPC :13579) ─�
                      derive gLat/sLap/GPS
 ```
 
+![Replaying the 2026 Belgian GP for Verstappen and Norris](docs/images/web-ui-demo.gif)
+
+*Picking the 2026 Belgian GP, Verstappen and Norris, laps 1–2 at 10×: each driver streams into
+ATLAS as their own session (data sources `VER` and `NOR`).*
+
 > Built on the same Open Streaming stack as the
 > [iRacing ATLAS bridge](https://github.com/atlas-dev-hub/example-bridge-service-iracing).
 > The story behind it, and what was learned on the way, is in [docs/ARTICLE.md](docs/ARTICLE.md).
@@ -108,8 +113,7 @@ Full step-by-step guide: **[docs/ATLAS_SETUP.md](docs/ATLAS_SETUP.md)**. The ess
 | Stream Creation Strategy | `TopicBased` |
 | Enable Kafka Security | unticked |
 
-> Kafka is on **29092**, not the usual 9092: on some PCs ATLAS's own `MAT.Atlas.WatchdogHost`
-> listens on `127.0.0.1:9092`. Use `127.0.0.1` rather than `localhost`, so Windows doesn't try IPv6 first.
+> The bridge's Kafka listens on port **29092**. Enter it exactly as `127.0.0.1:29092`.
 
 **2. Stream Recorder** (*Session Browser > Recorders > +*)
 
@@ -148,8 +152,8 @@ The first replay of a session downloads it from OpenF1 (a whole race for several
 minute or two; the free API is rate-limited). The first replay of a **circuit** also runs the GPS
 fit (up to a minute). After that everything comes from `backend/cache/`.
 
-If you start a replay within 15 s of the previous one ending, the bridge waits out the remainder
-first, because ATLAS recorders can fail if new sessions arrive while they are still closing old ones.
+Pressing Start again straight after a replay finishes? The bridge waits a few seconds before
+creating the new sessions, so the recorders are ready for them.
 
 ## Command line
 
@@ -269,20 +273,19 @@ Generate the circuit with ATLAS's own generator from a clean lap (a fast, green-
 
 ## Troubleshooting
 
-| Symptom | Cause / fix |
+| Problem | What to do |
 |---|---|
-| **Start fails straight away** after a reboot | The web UI isn't running. Run `scripts\start.bat` again. |
-| `Cannot reach Stream API at localhost:13579` | Docker isn't running: `docker compose up -d --wait` (or `start.bat`). |
-| ATLAS log full of `Invalid response size … APIVERSION_QUERY` / brokers down | ATLAS is pointed at port **9092**. Use broker `127.0.0.1:29092`. |
-| **Session appears but no data** | The recorder wasn't running when the replay started, or the data source doesn't match. Start the recorder first and check its *Stream Data Source* is the driver code (e.g. `VER`). |
-| Recorder shows ▷ (stopped) and doesn't pick up new replays | ATLAS recorders can stop after an internal error or after a single manually-started recording. Press ▷ again; check *Auto Record* is ticked; if it keeps stopping, recreate the recorder. |
-| Recorder fails with `Value cannot be null (Parameter 'connectionString')` | Its SQLRace database setting is invalid. Choose or create a database file with **…** next to *Database path*. |
-| `429 Too Many Requests` from OpenF1 | The free API is rate-limited. The bridge throttles and retries automatically; large first downloads just take longer. |
-| No GPS (`aLatitude` missing) | OpenStreetMap/Overpass was unreachable (retried after 15 min), or the circuit isn't mapped as a raceway (street circuits). |
-| Old sessions with the same name in a set | Identifiers repeat when you replay the same session and driver. Remove the finished duplicates from the set or session browser. |
-| Watching what is sent | Kafka UI at [localhost:8080](http://localhost:8080) (topics `Data.<source>.Stream1`). |
+| The web page doesn't open, or Start does nothing | The bridge isn't running. Double-click `scripts\start.bat` and keep its window open (needed again after every reboot). |
+| `Cannot reach Stream API at localhost:13579` | Docker Desktop isn't running. Start it, or just run `scripts\start.bat`, which starts it for you. |
+| Nothing appears in ATLAS | Check the stream server's Broker URL is `127.0.0.1:29092`, a Stream Recorder exists for the driver (*Stream Data Source* = `VER`, `NOR`…), and the recorder is **started** (■) before you press Start. |
+| Only some drivers appear | Each driver needs its own recorder. The web page lists the codes for the drivers you ticked. |
+| A session appears but stays empty | Start the driver's recorder before pressing Start, then run the replay again. |
+| The first replay takes a while to start | It's downloading the session from OpenF1 (and, for a new circuit, the track map). The next replay of the same session starts straight away. |
+| The car isn't on the Bing Map | Add `aLatitude:OpenF1` **first**, then `aLongitude:OpenF1`, and set *GPS Data Format* to Decimal Degrees. Street circuits may have no map data. |
+| The generated circuit looks wrong | Use `vCar:OpenF1` and `gLat:OpenF1` with Gain 1, and generate from a clean, fast lap (not lap 1 or a pit lap). |
 
-More detail in [docs/ATLAS_SETUP.md](docs/ATLAS_SETUP.md#troubleshooting).
+To watch the data leaving the bridge, open Kafka UI at [localhost:8080](http://localhost:8080).
+More help: [docs/ATLAS_SETUP.md](docs/ATLAS_SETUP.md).
 
 ## Limitations
 

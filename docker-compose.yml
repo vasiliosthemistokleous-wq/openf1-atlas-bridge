@@ -2,10 +2,7 @@ services:
   kafka:
     image: apache/kafka:latest
     container_name: atlas-kafka
-    # External port 29092, NOT 9092: on some PCs ATLAS's own MAT.Atlas.WatchdogHost listens on
-    # 127.0.0.1:9092, so "localhost:9092" can hit the watchdog instead of Kafka.
-    # Advertised as 127.0.0.1 (not localhost) so Windows doesn't try IPv6 ::1 first.
-    # In ATLAS use broker 127.0.0.1:29092. Containers inside Docker use kafka:9094.
+    # External listener for ATLAS: broker 127.0.0.1:29092. Containers inside Docker use kafka:9094.
     ports:
       - "29092:29092"
     environment:

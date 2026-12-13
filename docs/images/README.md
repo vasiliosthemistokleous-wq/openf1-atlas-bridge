@@ -4,7 +4,7 @@ Images referenced from [ATLAS_SETUP.md](../ATLAS_SETUP.md) and the main README. 
 
 | File | What to capture |
 |---|---|
-| `web-ui.png` | The bridge web UI with a session and drivers selected |
+| `web-ui-demo.gif` | ✅ included: the web UI running a replay |
 | `atlas-stream-server.png` | ATLAS Stream Configuration (broker `127.0.0.1:29092`, TopicBased) |
 | `atlas-recorder-editor.png` | Stream Recorder editor (data source, Live with Catch Up, Broker, Auto Record) |
 | `atlas-session-set.png` | Session browser / set with several drivers' sessions |

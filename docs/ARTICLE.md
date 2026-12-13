@@ -93,10 +93,8 @@ line flips on at 13:05:25, the moment race control called it.
 
 ## A few tips from building it
 
-- **ATLAS connects to Kafka on port 29092.** On some PCs ATLAS's own background process already
-  uses 9092, so the bridge keeps clear of it.
-- **Start your recorders before the replay** and give them a few seconds between runs. The bridge
-  waits for you if you're quick.
+- **ATLAS connects to the bridge's Kafka on `127.0.0.1:29092`.**
+- **Start your recorders before the replay**, one per driver you want to watch.
 - **2026 cars have no DRS.** The new rules replaced it with active aero, so DRS data appears for
   2023–2025 races only.
 - **The first replay of a race downloads it; after that it's instant.** OpenF1's free tier is
