@@ -1,0 +1,66 @@
+services:
+  kafka:
+    image: apache/kafka:latest
+    container_name: atlas-kafka
+    # External port 29092, NOT 9092: on some PCs ATLAS's own MAT.Atlas.WatchdogHost listens on
+    # 127.0.0.1:9092, so "localhost:9092" can hit the watchdog instead of Kafka.
+    # Advertised as 127.0.0.1 (not localhost) so Windows doesn't try IPv6 ::1 first.
+    # In ATLAS use broker 127.0.0.1:29092. Containers inside Docker use kafka:9094.
+    ports:
+      - "29092:29092"
+    environment:
+      CLUSTER_ID: "stream-api-cluster"
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,INTERNAL://0.0.0.0:9094,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://127.0.0.1:29092,INTERNAL://kafka:9094
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,INTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_LOG_DIRS: /tmp/kraft-kafka-logs
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: atlas-kafka-ui
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: atlas-local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9094
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  stream-api:
+    image: atlasplatformdocker/streaming-proto-server-host:latest
+    container_name: atlas-stream-api
+    ports:
+      - "13579:13579"
+      - "10010:10010"
+    environment:
+      CONFIG_PATH: /app/Configs/AppConfig.json
+      AUTO_START: "true"
+      LOG_LEVEL: Information
+      METRICS_PORT: "10010"
+    volumes:
+      - ./configs:/app/Configs
+      - ./logs:/app/logs
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  key-generator:
+    image: atlasplatformdocker/keygenerator-proto-server:latest
+    container_name: atlas-key-generator
+    ports:
+      - "15379:15379"
+    depends_on:
+      kafka:
+        condition: service_healthy

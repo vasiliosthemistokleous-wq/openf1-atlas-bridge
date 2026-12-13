@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenF1 ATLAS Bridge</title>
+<style>
+  :root {
+    --bg: #1b1d21; --panel: #24272c; --panel2: #2c3036; --line: #3a3f46;
+    --text: #e6e8eb; --muted: #9aa1aa; --accent: #ff8000; --ok: #3fb950; --err: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 12px; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+  header span { color: var(--muted); font-size: 12px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 16px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+  section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  .row { display: grid; grid-template-columns: 110px 1fr 1fr; gap: 12px; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; } }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  select, input { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 4px; padding: 7px 8px; font: inherit; }
+  select:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .drivers-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .drivers-head h2 { margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+  .drv { display: flex; align-items: center; gap: 8px; background: var(--panel2); border: 1px solid var(--line);
+    border-left: 4px solid var(--team, #888); border-radius: 4px; padding: 7px 9px; cursor: pointer; user-select: none; }
+  .drv input { width: auto; margin: 0; accent-color: var(--accent); }
+  .drv.sel { border-color: var(--accent); border-left-color: var(--team, #888); background: #33302b; }
+  .drv b { font-size: 13px; min-width: 34px; }
+  .drv small { color: var(--muted); font-size: 11px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .empty { color: var(--muted); font-size: 13px; }
+  .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: end; }
+  @media (max-width: 720px) { .opts { grid-template-columns: 1fr 1fr; } }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  button { font: inherit; border-radius: 4px; padding: 8px 18px; border: 1px solid var(--line); cursor: pointer;
+    background: var(--panel2); color: var(--text); }
+  button.small { padding: 3px 10px; font-size: 12px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #111; font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+  .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .status { margin-left: auto; font-size: 13px; color: var(--muted); }
+  .status b { color: var(--text); }
+  .status.error b { color: var(--err); } .status.done b { color: var(--ok); }
+  .bar { height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; margin-top: 12px; }
+  .bar div { height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+  pre { margin: 12px 0 0; background: #15171a; border: 1px solid var(--line); border-radius: 4px; padding: 10px;
+    height: 220px; overflow: auto; font: 12px/1.4 Consolas, monospace; color: #c9d1d9; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header><h1>OpenF1 → ATLAS</h1><span>Replay historical F1 sessions into the ATLAS Stream Recorder</span></header>
+<main>
+  <section>
+    <h2>Session</h2>
+    <div class="row">
+      <div><label for="year">Year</label><select id="year"></select></div>
+      <div><label for="meeting">Grand Prix</label><select id="meeting"></select></div>
+      <div><label for="session">Session</label><select id="session"></select></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="drivers-head">
+      <h2>Drivers <span id="nsel" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div><button class="small" id="all">All</button> <button class="small" id="none">None</button></div>
+    </div>
+    <div class="grid" id="drivers"><div class="empty">Pick a session</div></div>
+    <div style="margin-top:12px;max-width:420px">
+      <label for="srcmode">ATLAS Data Source</label>
+      <select id="srcmode">
+        <option value="shared">Default — all drivers on one data source</option>
+        <option value="driver">One per driver — VER, NOR, … (one Stream Recorder each)</option>
+      </select>
+    </div>
+    <div class="hint" id="srchint"></div>
+  </section>
+
+  <section>
+    <h2>Replay</h2>
+    <div class="opts">
+      <div><label for="lapFrom">From lap</label><input id="lapFrom" type="number" min="1" placeholder="start"></div>
+      <div><label for="lapTo">To lap</label><input id="lapTo" type="number" min="1" placeholder="end"></div>
+      <div><label for="speed">Speed</label>
+        <select id="speed"><option value="1">1× real time</option><option value="2">2×</option>
+          <option value="5">5×</option><option value="10">10×</option><option value="0">Max (no pacing)</option></select></div>
+      <div><label for="hz">Rate</label>
+        <select id="hz"><option value="10">10 Hz</option><option value="20">20 Hz</option><option value="5">5 Hz</option></select></div>
+    </div>
+    <div class="hint">Leave laps empty for the whole session. From/To = every selected driver completes those laps:
+      e.g. 2–3 replays from the first car starting lap 2 until the last selected car finishes lap 3
+      (a single lap: put the same number in both). Start the ATLAS Stream Recorders before pressing Start.</div>
+    <div class="actions" style="margin-top:14px">
+      <button class="primary" id="start" disabled>Start streaming</button>
+      <button id="stop" disabled>Stop</button>
+      <div class="status" id="status"><b>Idle</b></div>
+    </div>
+    <div class="bar"><div id="bar"></div></div>
+    <pre id="log"></pre>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const api = async (url, opts) => {
+  const r = await fetch(url, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || r.statusText);
+  return j;
+};
+const fmtDate = s => new Date(s).toLocaleDateString(undefined, { day: "2-digit", month: "short" });
+const remember = (k, v) => { try { localStorage.setItem("of1." + k, v); } catch (e) {} };
+const recall = k => { try { return localStorage.getItem("of1." + k); } catch (e) { return null; } };
+let running = false;
+
+function fill(sel, items, val, text, keep) {
+  sel.innerHTML = items.map(i => `<option value="${val(i)}">${text(i)}</option>`).join("");
+  if (keep && items.some(i => String(val(i)) === keep)) sel.value = keep;
+}
+
+async function loadYear() {
+  remember("year", $("year").value);
+  $("meeting").innerHTML = "<option>Loading…</option>";
+  const m = await api(`/api/meetings?year=${$("year").value}`);
+  fill($("meeting"), m.reverse(), x => x.meeting_key,
+       x => `${x.meeting_name} · ${x.circuit_short_name} (${fmtDate(x.date_start)})`, recall("meeting"));
+  await loadMeeting();
+}
+async function loadMeeting() {
+  remember("meeting", $("meeting").value);
+  $("session").innerHTML = "<option>Loading…</option>";
+  const s = await api(`/api/sessions?meeting_key=${$("meeting").value}`);
+  fill($("session"), s, x => x.session_key, x => `${x.session_name} (${fmtDate(x.date_start)})`, null);
+  const race = s.find(x => x.session_name === "Race");
+  if (race) $("session").value = race.session_key;
+  await loadSession();
+}
+async function loadSession() {
+  $("drivers").innerHTML = '<div class="empty">Loading drivers…</div>';
+  const d = await api(`/api/drivers?session_key=${$("session").value}`);
+  const prev = (recall("drivers") || "1").split(",");
+  $("drivers").innerHTML = d.length ? d.map(x => `
+    <label class="drv" style="--team:#${x.team_colour || '888'}">
+      <input type="checkbox" value="${x.name_acronym}" ${prev.includes(x.name_acronym) ? "checked" : ""}>
+      <b>${x.name_acronym}</b>
+      <small>#${x.driver_number} ${x.full_name}<br>${x.team_name || ""} · ${x.laps} laps</small>
+    </label>`).join("") : '<div class="empty">No drivers for this session</div>';
+  if (d.length && !selected().length) $("drivers").querySelector("input").checked = true;
+  syncSel();
+}
+const selected = () => [...$("drivers").querySelectorAll("input:checked")].map(i => i.value);
+function syncSel() {
+  $("drivers").querySelectorAll(".drv").forEach(l => l.classList.toggle("sel", l.querySelector("input").checked));
+  const n = selected().length;
+  $("nsel").textContent = n ? `· ${n} selected` : "";
+  $("start").disabled = running || !n;
+  const codes = selected();
+  $("srchint").textContent = $("srcmode").value === "driver"
+    ? (codes.length ? `In ATLAS add one Stream Recorder per driver with Data Source = ${codes.join(", ")}.` : "")
+    : "Each driver is its own session on data source “Default” (one Stream Recorder).";
+}
+$("srcmode").value = recall("srcmode") || "shared";
+$("srcmode").onchange = () => { remember("srcmode", $("srcmode").value); syncSel(); };
+$("drivers").addEventListener("change", () => { remember("drivers", selected().join(",")); syncSel(); });
+$("all").onclick = () => { $("drivers").querySelectorAll("input").forEach(i => i.checked = true); remember("drivers", selected().join(",")); syncSel(); };
+$("none").onclick = () => { $("drivers").querySelectorAll("input").forEach(i => i.checked = false); syncSel(); };
+$("year").onchange = () => loadYear().catch(showErr);
+$("meeting").onchange = () => loadMeeting().catch(showErr);
+$("session").onchange = () => loadSession().catch(showErr);
+
+$("start").onclick = async () => {
+  const a = $("lapFrom").value, b = $("lapTo").value;
+  const laps = a || b ? `${a || 1}-${b || 999}` : null;
+  try {
+    await api("/api/start", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_key: +$("session").value, drivers: selected(), laps,
+                             speed: +$("speed").value, hz: +$("hz").value,
+                             source_per_driver: $("srcmode").value === "driver" }) });
+    poll();
+  } catch (e) { showErr(e); }
+};
+$("stop").onclick = () => api("/api/stop", { method: "POST" });
+
+function showErr(e) { $("status").className = "status error"; $("status").innerHTML = `<b>${e.message}</b>`; }
+
+let timer;
+async function poll() {
+  clearTimeout(timer);
+  const s = await api("/api/status").catch(() => null);
+  if (!s) { timer = setTimeout(poll, 2000); return; }
+  running = s.running;
+  $("stop").disabled = !running;
+  syncSel();
+  const label = { idle: "Idle", preparing: "Fetching OpenF1 data…", streaming: "Streaming", done: "Done",
+                  stopped: "Stopped", error: "Error" }[s.status] || s.status;
+  $("status").className = "status " + s.status;
+  $("status").innerHTML = `<b>${label}</b>` + (s.title ? ` · ${s.title}` : "") +
+    (s.status === "streaming" && s.utc ? ` · ${s.utc} UTC · ${(s.progress * 100).toFixed(0)}%` : "") +
+    (s.error ? ` · ${s.error}` : "");
+  $("bar").style.width = (s.progress * 100) + "%";
+  const atBottom = $("log").scrollTop + $("log").clientHeight >= $("log").scrollHeight - 20;
+  $("log").textContent = s.log.join("\n");
+  if (atBottom) $("log").scrollTop = $("log").scrollHeight;
+  if (running) timer = setTimeout(poll, 1000);
+}
+
+(async () => {
+  const now = new Date().getFullYear();
+  const years = []; for (let y = now; y >= 2023; y--) years.push(y);
+  fill($("year"), years, y => y, y => y, recall("year"));
+  try { await loadYear(); } catch (e) { showErr(e); }
+  poll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# OpenF1 -> ATLAS bridge (tested with Python 3.13 on Windows 11)
+fastapi==0.115.*
+uvicorn==0.34.*
+pydantic>=2.7
+requests>=2.31
+pandas>=2.2
+numpy>=2.0
+scipy>=1.13
+# ATLAS Stream API gRPC stubs in _generated/ were built against protobuf 6.31.1
+protobuf==6.31.1
+grpcio>=1.78.0
