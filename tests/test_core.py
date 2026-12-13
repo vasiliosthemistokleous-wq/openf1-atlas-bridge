@@ -138,3 +138,20 @@ def test_lap_window_dataframe_helpers_parse_iso_dates():
     ns = to_ns(["2026-07-19T13:00:00+00:00", "2026-07-19T13:00:01.500000+00:00"])
     assert ns[1] - ns[0] == 1_500_000_000
     assert pd.Timestamp(ns[0], tz="UTC").hour == 13
+
+
+def test_lap_distance_normalised_to_one_length_per_replay():
+    """Every complete lap ends at the same sLap, whatever the raw integrated distance."""
+    s = OpenF1Session.__new__(OpenF1Session)
+    s.grid = np.arange(0, 400) * (S // 10)                  # 40 s at 10 Hz
+    starts = np.array([5, 15, 25, 35]) * S                  # laps of 10 s
+    k = np.searchsorted(starts, s.grid, side="right") - 1
+    raw = np.zeros(len(s.grid))
+    for j, speed in enumerate([100.0, 103.0, 98.0]):        # metres per 0.1 s -> different lap lengths
+        m = k == j
+        raw[m] = np.arange(1, m.sum() + 1) * speed
+    out = s._normalise_lap_distance(raw, k, starts)
+    lap_ends = [out[k == j][-1] for j in range(3)]
+    assert np.allclose(lap_ends, lap_ends[0])
+    assert all(np.all(np.diff(out[k == j]) > 0) for j in range(3))   # still increasing within a lap
+    np.testing.assert_array_equal(out[k == -1], raw[k == -1])        # before the first lap: untouched

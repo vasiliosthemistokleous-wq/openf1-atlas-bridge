@@ -235,7 +235,7 @@ T temperature, p pressure, v speed, s distance, a angle, n rotational speed, r r
 | **Car** (OpenF1 `car_data`, ~4 Hz) | `vCar` km/h, `nEngine` rpm, `rThrottle` %, `NBrake` 0/1, `NGear`, `NDRS` (raw code), `NDRSOpen` 0/1 |
 | **Position** (`location`, ~4 Hz) | `sCarX`, `sCarY`, `sCarZ` m (OpenF1 track frame) |
 | **GPS** | `aLatitude`, `aLongitude` deg (decimal degrees) |
-| **Derived** | `gLat` g (**+ = right-hand corner**), `gLong` g, `sLap` m (distance since lap start), `tLapElapsed` s, `NLap` |
+| **Derived** | `gLat` g (**+ = right-hand corner**), `gLong` g, `sLap` m (lap distance, every lap scaled to the same length so cars meet the line on the circuit display), `tLapElapsed` s, `NLap` |
 | **Timing** | `NRacePosition`, `tGapToLeader` s, `tInterval` s |
 | **Tyres** | `NTyreCompound` (1 SOFT, 2 MEDIUM, 3 HARD, 4 INTERMEDIATE, 5 WET), `NTyreAge` laps |
 | **Weather** (~1/min) | `TAir`, `TTrack` °C, `pAir` bar, `rHumidity` %, `vWind` m/s, `aWindDirection` deg, `NRainfall` 0/1 |

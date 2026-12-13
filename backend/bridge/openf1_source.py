@@ -428,7 +428,7 @@ class OpenF1Session:
             cum = np.cumsum(step)
             first = np.r_[0, np.flatnonzero(np.diff(k)) + 1]
             base = np.repeat(cum[first] - step[first], np.diff(np.r_[first, len(cum)]))
-            out["sLap"] = cum - base
+            out["sLap"] = self._normalise_lap_distance(cum - base, k, starts)
 
             st = self.stints[self.stints.driver_number == num] if not self.stints.empty else []
             lapnum = out["NLap"]
@@ -509,6 +509,35 @@ class OpenF1Session:
         out["NInLap"] = (in_lap & ~in_pit).astype(float)
         out["NOutLap"] = (out_lap & ~in_pit).astype(float)
         out["NPitStops"] = stops_done
+        return out
+
+    def _normalise_lap_distance(self, raw, k, starts):
+        """Scale distance within each complete lap so every lap ends at the same length.
+
+        Integrated speed gives each lap a slightly different length (tens of metres at Spa),
+        while the ATLAS circuit display has one fixed length: without this the car runs out of
+        track or jumps near the line. Each complete lap is scaled to one lap length shared by all
+        drivers of the replay (median lap of the first driver processed), so every car reaches
+        the line at the same sLap; partial laps (window edges) keep their raw distance.
+        """
+        g = self.grid
+        lap_ids, ends = [], []
+        for j in range(len(starts) - 1):
+            m = k == j
+            # complete = the grid covers the whole lap, from its start to the next lap's start
+            if m.any() and g[0] <= starts[j] and g[-1] >= starts[j + 1]:
+                lap_ids.append(j)
+                ends.append(raw[m][-1])
+        if not ends:
+            return raw
+        if getattr(self, "_lap_length", None) is None:
+            self._lap_length = float(np.median(ends))
+        length = self._lap_length
+        out = raw.copy()
+        for j, end in zip(lap_ids, ends):
+            if end > 0:
+                m = k == j
+                out[m] = raw[m] * (length / end)
         return out
 
     # ------------------------------------------------------------------ race control
