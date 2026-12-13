@@ -88,7 +88,6 @@ class StartRequest(BaseModel):
     laps: str | None = None
     speed: float = 1.0
     hz: float = 10.0
-    source_per_driver: bool = False
 
 
 def _run(req: StartRequest):
@@ -114,8 +113,7 @@ def _run(req: StartRequest):
         def progress(frac, utc_ns):
             STATE.update(progress=frac, utc=time.strftime("%H:%M:%S", time.gmtime(utc_ns / 1e9)))
 
-        replay.stream(src, cars, speed=req.speed, stop=_stop, progress=progress,
-                      source_per_driver=req.source_per_driver)
+        replay.stream(src, cars, speed=req.speed, stop=_stop, progress=progress)
         STATE["status"] = "stopped" if _stop.is_set() else "done"
     except Exception as e:
         logging.exception("Replay failed")

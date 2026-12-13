@@ -69,13 +69,8 @@
       <div><button class="small" id="all">All</button> <button class="small" id="none">None</button></div>
     </div>
     <div class="grid" id="drivers"><div class="empty">Pick a session</div></div>
-    <div style="margin-top:12px;max-width:420px">
-      <label for="srcmode">ATLAS Data Source</label>
-      <select id="srcmode">
-        <option value="shared">Default — all drivers on one data source</option>
-        <option value="driver">One per driver — VER, NOR, … (one Stream Recorder each)</option>
-      </select>
-    </div>
+    <div class="hint">Each driver is streamed to its own ATLAS data source named after the driver code.
+      Record it with a Stream Recorder whose <b>Stream Data Source</b> is that code.</div>
     <div class="hint" id="srchint"></div>
   </section>
 
@@ -157,12 +152,8 @@ function syncSel() {
   $("nsel").textContent = n ? `· ${n} selected` : "";
   $("start").disabled = running || !n;
   const codes = selected();
-  $("srchint").textContent = $("srcmode").value === "driver"
-    ? (codes.length ? `In ATLAS add one Stream Recorder per driver with Data Source = ${codes.join(", ")}.` : "")
-    : "Each driver is its own session on data source “Default” (one Stream Recorder).";
+  $("srchint").textContent = codes.length ? `Stream Recorders needed (Stream Data Source): ${codes.join(", ")}` : "";
 }
-$("srcmode").value = recall("srcmode") || "shared";
-$("srcmode").onchange = () => { remember("srcmode", $("srcmode").value); syncSel(); };
 $("drivers").addEventListener("change", () => { remember("drivers", selected().join(",")); syncSel(); });
 $("all").onclick = () => { $("drivers").querySelectorAll("input").forEach(i => i.checked = true); remember("drivers", selected().join(",")); syncSel(); };
 $("none").onclick = () => { $("drivers").querySelectorAll("input").forEach(i => i.checked = false); syncSel(); };
@@ -176,8 +167,7 @@ $("start").onclick = async () => {
   try {
     await api("/api/start", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ session_key: +$("session").value, drivers: selected(), laps,
-                             speed: +$("speed").value, hz: +$("hz").value,
-                             source_per_driver: $("srcmode").value === "driver" }) });
+                             speed: +$("speed").value, hz: +$("hz").value }) });
     poll();
   } catch (e) { showErr(e); }
 };

@@ -1,5 +1,8 @@
 """Replay an OpenF1 session into ATLAS via the Stream API - one ATLAS session per driver.
 
+Each driver is written to its own ATLAS data source named after the driver code (VER, NOR...),
+so in ATLAS you choose which drivers to record with one Stream Recorder per driver code.
+
 Web UI (pick year / Grand Prix / session / drivers):  python server.py  -> http://localhost:8888
 
 CLI examples:
@@ -33,11 +36,10 @@ def prepare(src):
 
 
 def stream(src, cars, speed=1.0, batch_seconds=1.0, stream_api="localhost:13579",
-           key_generator="localhost:15379", data_source="Default", stop: threading.Event | None = None,
-           progress=None, source_per_driver=False):
+           key_generator="localhost:15379", stop: threading.Event | None = None, progress=None):
     """Send all cars to the Stream API. progress(fraction, utc_ns) is called per batch.
-    source_per_driver: each car on its own data source named after the driver (VER, NOR...),
-    so ATLAS can run one Stream Recorder per car (Data Source = VER, ...)."""
+    Each car goes to its own data source named after the driver code (VER, NOR...), so ATLAS
+    records it with a Stream Recorder whose Stream Data Source is that code."""
     from concurrent.futures import ThreadPoolExecutor
 
     from bridge.atlas_writer import AtlasWriter
@@ -49,7 +51,7 @@ def stream(src, cars, speed=1.0, batch_seconds=1.0, stream_api="localhost:13579"
     pool = ThreadPoolExecutor(max_workers=max(1, len(cars)), thread_name_prefix="car")
 
     def open_session(c):
-        ds = str(c["driver"].name_acronym) if source_per_driver else data_source
+        ds = str(c["driver"].name_acronym)  # data source = driver code
         w = AtlasWriter(stream_api, key_generator, ds)
         try:
             w.check_connection()
@@ -141,16 +143,13 @@ def main():
     ap.add_argument("--country", default="Belgium")
     ap.add_argument("--session", default="Race", help="Race, Qualifying, Sprint, Practice 1...")
     ap.add_argument("--drivers", default="VER", help="Comma list of numbers/acronyms, or 'all'")
-    ap.add_argument("--laps", default=None, help="Lap range of the first driver, e.g. 1-5")
+    ap.add_argument("--laps", default=None, help="Laps every selected driver completes, e.g. 2-3")
     ap.add_argument("--hz", type=float, default=10.0, help="Resample rate sent to ATLAS")
-    ap.add_argument("--speed", type=float, default=1.0)
+    ap.add_argument("--speed", type=float, default=1.0, help="1 = real time, 0 = as fast as possible")
     ap.add_argument("--batch-seconds", type=float, default=1.0)
     ap.add_argument("--stream-api", default="localhost:13579")
     ap.add_argument("--key-generator", default="localhost:15379")
-    ap.add_argument("--data-source", default="Default")
-    ap.add_argument("--source-per-driver", action="store_true",
-                    help="Each driver on its own data source (VER, NOR...) - one ATLAS recorder per car")
-    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--dry-run", action="store_true", help="Fetch and process only, print a summary")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -162,8 +161,7 @@ def main():
         cars = prepare(src)
         if args.dry_run:
             return dry_run(src, cars)
-        stream(src, cars, args.speed, args.batch_seconds, args.stream_api, args.key_generator,
-               args.data_source, source_per_driver=args.source_per_driver)
+        stream(src, cars, args.speed, args.batch_seconds, args.stream_api, args.key_generator)
     except (ValueError, ConnectionError) as e:
         raise SystemExit(str(e))
     except KeyboardInterrupt:

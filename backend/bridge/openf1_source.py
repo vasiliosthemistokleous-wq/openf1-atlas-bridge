@@ -37,65 +37,65 @@ def _throttle():
         time.sleep(wait)
     _last_request[0] = time.monotonic()
 
-# name: (units, description, min, max, format)
+# name: (units, description, min, max, format). Descriptions are the ATLAS parameter descriptions.
 SIGNALS = {
     # --- car_data (~4 Hz) ---
-    "vCar":          ("km/h", "Car speed",                                  0, 380,   "%5.1f"),
-    "nEngine":       ("rpm",  "Engine speed",                               0, 13000, "%5.0f"),
-    "rThrottle":     ("%",    "Throttle pedal",                             0, 100,   "%5.1f"),
-    "NBrake":        ("",     "Brake pedal switch (0 off / 1 on)",          0, 1,     "%1.0f"),
-    "NGear":         ("",     "Gear (0 = neutral)",                         0, 8,     "%1.0f"),
-    "NDRS":          ("",     "DRS status code from F1 live timing",        0, 14,    "%2.0f"),
-    "NDRSOpen":      ("",     "DRS flap open (1) / closed (0)",             0, 1,     "%1.0f"),
+    "vCar":              ("km/h", "Vehicle speed",                    0, 380,     "%5.1f"),
+    "nEngine":           ("rpm",  "Engine speed",                     0, 13000,   "%5.0f"),
+    "rThrottle":         ("%",    "Throttle pedal position",          0, 100,     "%5.1f"),
+    "NBrake":            ("",     "Brake switch",                     0, 1,       "%1.0f"),
+    "NGear":             ("",     "Gear, 0 = neutral",                0, 8,       "%1.0f"),
+    "NDRS":              ("",     "DRS state code",                   0, 14,      "%2.0f"),
+    "NDRSOpen":          ("",     "DRS open",                         0, 1,       "%1.0f"),
     # --- location (~4 Hz) ---
-    "sCarX":         ("m",    "Track position X",                       -2000, 2000,  "%7.1f"),
-    "sCarY":         ("m",    "Track position Y",                       -2000, 2000,  "%7.1f"),
-    "sCarZ":         ("m",    "Track position Z (elevation)",           -2000, 2000,  "%7.1f"),
-    "aLatitude":     ("deg",  "GPS latitude (X/Y georeferenced to OpenStreetMap)",   -90, 90,   "%11.7f"),
-    "aLongitude":    ("deg",  "GPS longitude (X/Y georeferenced to OpenStreetMap)", -180, 180, "%11.7f"),
+    "sCarX":             ("m",    "Car position X, track frame",  -2000, 2000,    "%7.1f"),
+    "sCarY":             ("m",    "Car position Y, track frame",  -2000, 2000,    "%7.1f"),
+    "sCarZ":             ("m",    "Car position Z, track frame",  -2000, 2000,    "%7.1f"),
+    "aLatitude":         ("deg",  "GPS latitude, derived",          -90, 90,      "%11.7f"),
+    "aLongitude":        ("deg",  "GPS longitude, derived",        -180, 180,     "%11.7f"),
     # --- derived ---
-    "gLat":          ("g",    "Lateral acceleration, + = right-hand corner (from X/Y heading rate x speed)", -6.5, 6.5, "%5.2f"),
-    "gLong":         ("g",    "Longitudinal acceleration (from d vCar / dt)",       -6.5, 6.5, "%5.2f"),
-    "sLap":          ("m",    "Distance since lap start (integrated vCar)", 0, 8000,  "%6.0f"),
-    "tLapElapsed":   ("s",    "Time since lap start",                       0, 300,   "%6.2f"),
-    "NLap":          ("",     "Lap number (F1 timing)",                     0, 100,   "%3.0f"),
+    "gLat":              ("g",    "Lateral acceleration, + right",  -6.5, 6.5,    "%5.2f"),
+    "gLong":             ("g",    "Longitudinal acceleration, + accel", -6.5, 6.5, "%5.2f"),
+    "sLap":              ("m",    "Lap distance",                     0, 8000,    "%6.0f"),
+    "tLapElapsed":       ("s",    "Lap elapsed time",                 0, 300,     "%6.2f"),
+    "NLap":              ("",     "Lap number",                       0, 100,     "%3.0f"),
     # --- timing ---
-    "NRacePosition": ("",     "Classified position",                        1, 22,    "%2.0f"),
-    "tGapToLeader":  ("s",    "Gap to leader (race only)",                  0, 200,   "%6.3f"),
-    "tInterval":     ("s",    "Gap to car ahead (race only)",               0, 200,   "%6.3f"),
+    "NRacePosition":     ("",     "Race position",                    1, 22,      "%2.0f"),
+    "tGapToLeader":      ("s",    "Gap to leader",                    0, 200,     "%6.3f"),
+    "tInterval":         ("s",    "Gap to car ahead",                 0, 200,     "%6.3f"),
     # --- tyres (stints) ---
-    "NTyreCompound": ("",     "1 SOFT 2 MEDIUM 3 HARD 4 INTERMEDIATE 5 WET", 0, 5,    "%1.0f"),
-    "NTyreAge":      ("",     "Tyre age in laps",                           0, 80,    "%2.0f"),
+    "NTyreCompound":     ("",     "Tyre compound",                    0, 5,       "%1.0f"),
+    "NTyreAge":          ("",     "Tyre age, laps",                   0, 80,      "%2.0f"),
     # --- weather (~1/min) ---
-    "TAir":          ("degC", "Air temperature",                          -10, 60,    "%4.1f"),
-    "TTrack":        ("degC", "Track temperature",                        -10, 80,    "%4.1f"),
-    "pAir":          ("bar",  "Air pressure",                             0.8, 1.1,   "%6.4f"),
-    "rHumidity":     ("%",    "Relative humidity",                          0, 100,   "%4.1f"),
-    "vWind":         ("m/s",  "Wind speed",                                 0, 40,    "%4.1f"),
-    "aWindDirection": ("deg", "Wind direction",                             0, 360,   "%3.0f"),
-    "NRainfall":     ("",     "Rainfall (0 dry / 1 rain)",                  0, 1,     "%1.0f"),
+    "TAir":              ("degC", "Ambient air temperature",        -10, 60,      "%4.1f"),
+    "TTrack":            ("degC", "Track surface temperature",      -10, 80,      "%4.1f"),
+    "pAir":              ("bar",  "Ambient pressure",               0.8, 1.1,     "%6.4f"),
+    "rHumidity":         ("%",    "Relative humidity",                0, 100,     "%4.1f"),
+    "vWind":             ("m/s",  "Wind speed",                       0, 40,      "%4.1f"),
+    "aWindDirection":    ("deg",  "Wind direction",                   0, 360,     "%3.0f"),
+    "NRainfall":         ("",     "Rainfall",                         0, 1,       "%1.0f"),
     # --- race control (enums, see ENUM_LABELS) ---
-    "NTrackStatus":  ("",     "Track status: green / VSC / SC / red / chequered", 0, 7, "%1.0f"),
-    "NSectorFlag":   ("",     "Worst local flag anywhere on track",         0, 2,     "%1.0f"),
-    "NYellowSectors": ("",    "Number of marshal sectors under yellow",     0, 30,    "%2.0f"),
-    "NDriverFlag":   ("",     "Flag shown to this driver (blue, black & white...)", 0, 4, "%1.0f"),
+    "NTrackStatus":      ("",     "Track status",                     0, 7,       "%1.0f"),
+    "NSectorFlag":       ("",     "Sector flag, worst on track",      0, 2,       "%1.0f"),
+    "NYellowSectors":    ("",     "Sectors under yellow",             0, 30,      "%2.0f"),
+    "NDriverFlag":       ("",     "Driver flag",                      0, 4,       "%1.0f"),
     # --- one 0/1 signal per flag (colour each one in ATLAS) ---
-    "NFlagGreen":    ("",     "Track green: no SC/VSC/red and no yellows (1 = yes)", 0, 1, "%1.0f"),
-    "NFlagYellow":   ("",     "Yellow or double yellow anywhere on track (1 = yes)", 0, 1, "%1.0f"),
-    "NFlagDoubleYellow": ("", "Double yellow anywhere on track (1 = yes)",  0, 1,     "%1.0f"),
-    "NFlagSC":       ("",     "Safety car deployed or ending (1 = yes)",    0, 1,     "%1.0f"),
-    "NFlagVSC":      ("",     "Virtual safety car deployed or ending (1 = yes)", 0, 1, "%1.0f"),
-    "NFlagRed":      ("",     "Red flag (1 = yes)",                         0, 1,     "%1.0f"),
-    "NFlagChequered": ("",    "Chequered flag (1 = yes)",                   0, 1,     "%1.0f"),
-    "NFlagBlue":     ("",     "Blue flag shown to this driver (1 = yes)",   0, 1,     "%1.0f"),
+    "NFlagGreen":        ("",     "Green flag, track clear",          0, 1,       "%1.0f"),
+    "NFlagYellow":       ("",     "Yellow flag",                      0, 1,       "%1.0f"),
+    "NFlagDoubleYellow": ("",     "Double yellow flag",               0, 1,       "%1.0f"),
+    "NFlagSC":           ("",     "Safety car",                       0, 1,       "%1.0f"),
+    "NFlagVSC":          ("",     "Virtual safety car",               0, 1,       "%1.0f"),
+    "NFlagRed":          ("",     "Red flag",                         0, 1,       "%1.0f"),
+    "NFlagChequered":    ("",     "Chequered flag",                   0, 1,       "%1.0f"),
+    "NFlagBlue":         ("",     "Blue flag",                        0, 1,       "%1.0f"),
     # --- car status ---
-    "NCarStatus":    ("",     "NO DATA / ON TRACK / OUT LAP / IN LAP / PIT LANE / PIT STOP", 0, 5, "%1.0f"),
-    "NOnTrack":      ("",     "On track, not in the pit lane (1 = yes)",    0, 1,     "%1.0f"),
-    "NInPitLane":    ("",     "In the pit lane (1 = yes)",                  0, 1,     "%1.0f"),
-    "NPitStopped":   ("",     "Stationary in the pit box (1 = yes)",        0, 1,     "%1.0f"),
-    "NInLap":        ("",     "On an in-lap, before pit entry (1 = yes)",   0, 1,     "%1.0f"),
-    "NOutLap":       ("",     "On an out-lap after pit exit (1 = yes)",     0, 1,     "%1.0f"),
-    "NPitStops":     ("",     "Number of completed pit stops",              0, 10,    "%2.0f"),
+    "NCarStatus":        ("",     "Car status",                       0, 5,       "%1.0f"),
+    "NOnTrack":          ("",     "On track",                         0, 1,       "%1.0f"),
+    "NInPitLane":        ("",     "In pit lane",                      0, 1,       "%1.0f"),
+    "NPitStopped":       ("",     "Stationary in pit box",            0, 1,       "%1.0f"),
+    "NInLap":            ("",     "In lap",                           0, 1,       "%1.0f"),
+    "NOutLap":           ("",     "Out lap",                          0, 1,       "%1.0f"),
+    "NPitStops":         ("",     "Pit stops completed",              0, 10,      "%2.0f"),
 }
 COMPOUNDS = {"SOFT": 1, "MEDIUM": 2, "HARD": 3, "INTERMEDIATE": 4, "WET": 5}
 TRACK_STATUS = {1: "GREEN", 2: "VSC", 3: "VSC ENDING", 4: "SC", 5: "SC ENDING", 6: "RED", 7: "CHEQUERED"}
@@ -623,6 +623,6 @@ class OpenF1Session:
         # Full-session replay: car leaves the garage before lap 1 -> starts on an Out Lap
         if not laps_in or laps_in[0][0] > lo + 5e9:
             laps_in.insert(0, (int(lo + self.interval_ns), "Out Lap", "Lap Trigger", "Session start"))
-        # Race control is NOT sent as markers any more (it cluttered the lap list):
-        # see the NTrackStatus / NSectorFlag / NDriverFlag / NFlag* signals.
+        # Markers are lap triggers only; race control is carried by the
+        # NTrackStatus / NSectorFlag / NDriverFlag / NFlag* signals.
         return laps_in

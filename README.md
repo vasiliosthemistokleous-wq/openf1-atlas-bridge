@@ -63,7 +63,7 @@ No OpenF1 account is needed for historical data.
 1. **Get the code**
 
    ```bat
-   git clone https://github.com/<your-account>/openf1-atlas-bridge.git
+   git clone https://github.com/vasiliosthemistokleous-wq/openf1-atlas-bridge.git
    cd openf1-atlas-bridge
    ```
 
@@ -116,7 +116,7 @@ Full step-by-step guide: **[docs/ATLAS_SETUP.md](docs/ATLAS_SETUP.md)**. The ess
 | Field | Value |
 |---|---|
 | Stream Server | the server above |
-| Stream Data Source | `Default`, or a driver code (`VER`, `NOR`…) if you use *One per driver* |
+| Stream Data Source | the driver code, e.g. `VER` |
 | Session Identifier Pattern | `*` |
 | Recording Mode | `Live with Catch Up` |
 | Session Identifier Source / Session Details | `Broker` |
@@ -124,10 +124,12 @@ Full step-by-step guide: **[docs/ATLAS_SETUP.md](docs/ATLAS_SETUP.md)**. The ess
 
 Press **Start** on the recorder **before** starting a replay.
 
-**3. Which data source mode?**
+**3. One recorder per driver**
 
-- **Default**: every driver on data source `Default`, so one recorder covers them all.
-- **One per driver** (recommended for several drivers): each driver gets its own data source (`VER`, `NOR`…). Create one recorder per driver with that code as its *Stream Data Source*. Session details stay with the right car.
+Each driver is streamed to its own ATLAS data source named after the driver code (`VER`, `NOR`,
+`LEC`…), the same way ATLAS treats separate cars. Create one Stream Recorder per driver you want to
+record, with that code as its *Stream Data Source*. You choose which drivers ATLAS records through
+the recorders you run. Recorders are reusable: a `VER` recorder records every future VER replay.
 
 ## Using the web UI
 
@@ -136,8 +138,7 @@ Press **Start** on the recorder **before** starting a replay.
 | Control | What it does |
 |---|---|
 | **Year → Grand Prix → Session** | All finished sessions since 2023. Defaults to the Race. |
-| **Drivers** | Tick one or more (cards in team colours with car number and laps). **All** / **None** buttons. |
-| **ATLAS Data Source** | *Default* (one recorder) or *One per driver* (`VER`, `NOR`… one recorder each). The hint lists the codes to set up. |
+| **Drivers** | Tick one or more (cards in team colours with car number and laps). **All** / **None** buttons. Each driver streams to the data source with its code; the hint lists the recorders needed. |
 | **From lap / To lap** | Laps **every selected driver completes**: `2`–`3` replays from the first car starting lap 2 until the last selected car finishes lap 3. Empty = whole session. One lap: same number in both. |
 | **Speed** | `1×` real time (looks live), `2×`, `5×`, `10×`, or *Max* (no pacing). |
 | **Rate** | Resample rate sent to ATLAS (10 Hz recommended; OpenF1 telemetry is ~4 Hz). |
@@ -159,8 +160,8 @@ cd backend
 :: 2024 Belgian GP race, VER + HAM, laps 1-5, real time
 ..\.venv\Scripts\python replay.py --session-key 9574 --drivers VER,HAM --laps 1-5
 
-:: by year/country/session name (first match), 10x speed, one data source per driver
-..\.venv\Scripts\python replay.py --year 2025 --country Japan --session Race --drivers LEC,NOR --speed 10 --source-per-driver
+:: by year/country/session name (first match), 10x speed
+..\.venv\Scripts\python replay.py --year 2025 --country Japan --session Race --drivers LEC,NOR --speed 10
 
 :: inspect what would be sent (details, every signal's range, lap markers) without Docker/ATLAS
 ..\.venv\Scripts\python replay.py --session-key 9574 --drivers VER --laps 8-13 --dry-run
@@ -174,8 +175,6 @@ cd backend
 | `--laps` | whole session | e.g. `2-3`: laps every selected driver completes |
 | `--speed` | `1` | 1 = real time, 0 = as fast as possible |
 | `--hz` | `10` | Resample rate |
-| `--source-per-driver` | off | Data source = driver code instead of `--data-source` |
-| `--data-source` | `Default` | ATLAS data source |
 | `--stream-api` / `--key-generator` | `localhost:13579` / `localhost:15379` | Stream API endpoints |
 | `--dry-run` | | Fetch and process only, print a summary |
 
@@ -275,7 +274,7 @@ Generate the circuit with ATLAS's own generator from a clean lap (a fast, green-
 | **Start fails straight away** after a reboot | The web UI isn't running. Run `scripts\start.bat` again. |
 | `Cannot reach Stream API at localhost:13579` | Docker isn't running: `docker compose up -d --wait` (or `start.bat`). |
 | ATLAS log full of `Invalid response size … APIVERSION_QUERY` / brokers down | ATLAS is pointed at port **9092**. Use broker `127.0.0.1:29092`. |
-| **Session appears but no data** | The recorder wasn't running when the replay started, or the data source doesn't match. Start the recorder first and check *Stream Data Source* (`Default` vs `VER`…). |
+| **Session appears but no data** | The recorder wasn't running when the replay started, or the data source doesn't match. Start the recorder first and check its *Stream Data Source* is the driver code (e.g. `VER`). |
 | Recorder shows ▷ (stopped) and doesn't pick up new replays | ATLAS recorders can stop after an internal error or after a single manually-started recording. Press ▷ again; check *Auto Record* is ticked; if it keeps stopping, recreate the recorder. |
 | Recorder fails with `Value cannot be null (Parameter 'connectionString')` | Its SQLRace database setting is invalid. Choose or create a database file with **…** next to *Database path*. |
 | `429 Too Many Requests` from OpenF1 | The free API is rate-limited. The bridge throttles and retries automatically; large first downloads just take longer. |
@@ -291,7 +290,6 @@ More detail in [docs/ATLAS_SETUP.md](docs/ATLAS_SETUP.md#troubleshooting).
 - **OpenF1 telemetry is ~4 Hz**, not team-grade data. Brake is on/off only; there are no tyre temperatures, steering or g sensors. `gLat`/`gLong` are derived from position and speed.
 - **No DRS in 2026.** The 2026 rules replaced DRS with active aero and an overtake mode, which OpenF1 doesn't publish. `NDRS`/`NDRSOpen` are missing for 2026 and work for 2023–2025.
 - **Street circuits** (Las Vegas, Monaco, Baku, Singapore…) may not be mapped as raceways in OpenStreetMap, so there may be no GPS. Everything else still works.
-- **Race control is sent as signals, not ATLAS events.** The ATLAS Stream Recorder accepted event definitions but stored no streamed event data in testing, so events were removed.
 - `gLat` can clip at pit entry, where OpenF1 position data jumps.
 
 ## Project structure
