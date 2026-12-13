@@ -143,7 +143,7 @@ the recorders you run. Recorders are reusable: a `VER` recorder records every fu
 |---|---|
 | **Year → Grand Prix → Session** | All finished sessions since 2023. Defaults to the Race. |
 | **Drivers** | Tick one or more (cards in team colours with car number and laps). **All** / **None** buttons. Each driver streams to the data source with its code; the hint lists the recorders needed. |
-| **From lap / To lap** | Laps **every selected driver completes**: `2`–`3` replays from the first car starting lap 2 until the last selected car finishes lap 3. Empty = whole session. One lap: same number in both. |
+| **From lap / To lap** | Laps **every selected driver completes**: `2`–`3` replays from the first car starting lap 2 until the last selected car finishes lap 3. From `0` = from the start of the session, including the formation lap. Empty = whole session. One lap: same number in both. |
 | **Speed** | `1×` real time (looks live), `2×`, `5×`, `10×`, or *Max* (no pacing). |
 | **Rate** | Resample rate sent to ATLAS (10 Hz recommended; OpenF1 telemetry is ~4 Hz). |
 | **Start / Stop** | Stop ends every ATLAS session cleanly. Progress, the race time being sent and a live log are shown underneath. |
@@ -176,7 +176,7 @@ cd backend
 | `--session-key` | | OpenF1 `session_key` (unambiguous; shown in the UI log) |
 | `--year --country --session` | 2024 Belgium Race | Alternative lookup (first match: the USA has three races) |
 | `--drivers` | `VER` | Comma list of acronyms or car numbers, or `all` |
-| `--laps` | whole session | e.g. `2-3`: laps every selected driver completes |
+| `--laps` | whole session | e.g. `2-3`: laps every selected driver completes; `0-2` starts at the session start (formation lap) |
 | `--speed` | `1` | 1 = real time, 0 = as fast as possible |
 | `--hz` | `10` | Resample rate |
 | `--stream-api` / `--key-generator` | `localhost:13579` / `localhost:15379` | Stream API endpoints |

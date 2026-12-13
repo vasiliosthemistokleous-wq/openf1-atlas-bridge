@@ -246,7 +246,8 @@ class OpenF1Session:
         self.race_control = get("race_control", session_key=self.session_key)
 
         # Time window: laps lo..hi COMPLETE for every selected driver - from the first selected
-        # driver starting lap lo to the last selected driver finishing lap hi. Else whole session.
+        # driver starting lap lo to the last selected driver finishing lap hi. Lap 0 = from the
+        # start of the session (out lap / formation lap before lap 1). Else whole session.
         if laps:
             lo, hi = (int(x) for x in (laps.split("-") if "-" in laps else (laps, laps)))
             starts, ends, missing = [], [], []
@@ -266,6 +267,8 @@ class OpenF1Session:
                 log.warning("No laps %s for %s (retired / not started) - window set by the others",
                             laps, ", ".join(missing))
             t0, t1 = min(starts) - pd.Timedelta(seconds=3), max(ends) + pd.Timedelta(seconds=3)
+            if lo <= 0:
+                t0 = pd.to_datetime(self.info.date_start, format="ISO8601", utc=True)
         else:
             t0 = pd.to_datetime(self.info.date_start, format="ISO8601", utc=True)
             t1 = pd.to_datetime(self.info.date_end, format="ISO8601", utc=True)
