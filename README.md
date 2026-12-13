@@ -15,10 +15,10 @@ api.openf1.org ──► bridge (Python) ──► Stream API (gRPC :13579) ─�
                      derive gLat/sLap/GPS
 ```
 
-![Replaying the 2026 Belgian GP for Verstappen and Norris](docs/images/web-ui-demo.gif)
+![Replaying the 2026 Belgian GP for five drivers](docs/images/web-ui-demo.gif)
 
-*Picking the 2026 Belgian GP, Verstappen and Norris, laps 1–2 at 10×: each driver streams into
-ATLAS as their own session (data sources `VER` and `NOR`).*
+*2026 Belgian GP race, NOR, VER, ANT, LEC and HAM, from the formation lap to lap 2 at 10×: each
+driver streams into ATLAS as their own session, on data sources `NOR`, `VER`, `ANT`, `LEC` and `HAM`.*
 
 > Built on the same Open Streaming stack as the
 > [iRacing ATLAS bridge](https://github.com/atlas-dev-hub/example-bridge-service-iracing).
